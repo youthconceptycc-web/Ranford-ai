@@ -31,7 +31,7 @@ class GeminiClient {
                 put("system_instruction", JSONObject().apply {
                     put("parts", JSONArray().put(JSONObject().put("text", systemInstruction)))
                 })
-                put("contents", JSONArray().put(JSONObject().apply {
+                put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))\n                put("contents", JSONArray().put(JSONObject().apply {
                     put("parts", JSONArray().put(JSONObject().put("text", userPrompt)))
                 }))
             }
