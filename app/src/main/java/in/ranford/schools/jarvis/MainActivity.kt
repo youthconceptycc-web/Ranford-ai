@@ -100,13 +100,34 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
             val spoken = matches?.firstOrNull().orEmpty()
             if (spoken.isNotBlank()) {
                 promptText = spoken
+                val lower = spoken.lowercase(Locale.ROOT)
+                if (lower.startsWith("youtube ") || lower.startsWith("यूट्यूब ")) {
+                    val term = spoken.substringAfter(" ").trim()
+                    val url = "https://www.youtube.com/results?search_query=" + Uri.encode(term)
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    responseText = "YouTube par aapki search khol raha hoon: $term"
+                    statusText = "YOUTUBE"
+                    setFaceState("speaking")
+                    onSpeak(responseText)
+                    return@rememberLauncherForActivityResult
+                }
+                if (lower.startsWith("search ") || lower.startsWith("google ") || lower.startsWith("web ") || lower.startsWith("internet par ")) {
+                    val term = spoken.substringAfter(" ").trim()
+                    val url = "https://www.google.com/search?q=" + Uri.encode(term)
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    responseText = "Internet par aapki search khol raha hoon: $term"
+                    statusText = "WEB SEARCH"
+                    setFaceState("speaking")
+                    onSpeak(responseText)
+                    return@rememberLauncherForActivityResult
+                }
                 isLoading = true
                 statusText = "THINKING..."
                 setFaceState("thinking")
                 scope.launch {
                     val res = geminiClient.askGemini(
                         apiKey = apiKey,
-                        systemInstruction = "You are Ranford Jarvis, a helpful smart assistant. Reply concisely and clearly.",
+                        systemInstruction = "You are Ranford AI Robot Teacher for Ranford Group of Schools. Answer in the user's language, especially Hindi or English. Use Google Search grounding for current facts, news, prices, and internet information. Explain clearly like a professional teacher and cite source names or links when available.",
                         userPrompt = spoken
                     )
                     isLoading = false
@@ -267,9 +288,24 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
                     val q = promptText.trim()
                     if (q.isEmpty()) return@Button
 
-                    if (q.startsWith("youtube ", ignoreCase = true)) {
-                        val query = Uri.encode(q.removePrefix("youtube ").trim())
+                    val lower = q.lowercase(Locale.ROOT)
+                    if (lower.startsWith("youtube ") || lower.startsWith("यूट्यूब ")) {
+                        val term = q.substringAfter(" ").trim()
+                        val query = Uri.encode(term)
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$query")))
+                        responseText = "YouTube par aapki search khol raha hoon: $term"
+                        statusText = "YOUTUBE"
+                        setFaceState("speaking")
+                        onSpeak(responseText)
+                        return@Button
+                    }
+                    if (lower.startsWith("search ") || lower.startsWith("google ") || lower.startsWith("web ") || lower.startsWith("internet par ")) {
+                        val term = q.substringAfter(" ").trim()
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(term))))
+                        responseText = "Internet par aapki search khol raha hoon: $term"
+                        statusText = "WEB SEARCH"
+                        setFaceState("speaking")
+                        onSpeak(responseText)
                         return@Button
                     }
 
@@ -279,7 +315,7 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
                     scope.launch {
                         val res = geminiClient.askGemini(
                             apiKey = apiKey,
-                            systemInstruction = "You are Ranford Jarvis, a helpful smart assistant. Reply concisely and clearly.",
+                            systemInstruction = "You are Ranford AI Robot Teacher for Ranford Group of Schools. Answer in the user's language, especially Hindi or English. Use Google Search grounding for current facts, news, prices, and internet information. Explain clearly like a professional teacher and cite source names or links when available.",
                             userPrompt = q
                         )
                         isLoading = false
