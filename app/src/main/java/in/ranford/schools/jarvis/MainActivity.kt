@@ -81,8 +81,13 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
 
     var promptText by remember { mutableStateOf("") }
     var statusText by remember { mutableStateOf("JARVIS READY") }
-    var responseText by remember { mutableStateOf("Namaste! Kaise madad kar sakta hoon?") }
+    var responseText by remember { mutableStateOf("Yes, I am Ranfordian AI Teacher and Assistant. Main aapki kis prakar madad kar sakta hoon?") }
     var isLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(700)
+        onSpeak("Yes, I am Ranfordian AI Teacher and Assistant. Main aapki kis prakar madad kar sakta hoon?")
+    }
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
@@ -127,7 +132,7 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
                 scope.launch {
                     val res = geminiClient.askGemini(
                         apiKey = apiKey,
-                        systemInstruction = "You are Ranford AI Robot Teacher for Ranford Group of Schools. Answer in the user's language, especially Hindi or English. Use Google Search grounding for current facts, news, prices, and internet information. Explain clearly like a professional teacher and cite source names or links when available.",
+                        systemInstruction = "You are Ranfordian AI Teacher and Assistant, the official AI assistant for Ranford Group of Schools. For any question about Ranford Group, its schools, branches, admissions, curriculum, timings, contact details, management, facilities or policies, prioritize and search the official website https://ranfordgroup.in/ and especially https://ranfordgroup.in/education/. Treat official website information as the primary source, clearly say when a detail is not published there, and never invent school policies, fees, branch details or contact numbers. For general knowledge and current topics, use Google Search grounding. Answer in the user's language (Hindi/Hinglish/English), in a warm professional teacher voice.",
                         userPrompt = spoken
                     )
                     isLoading = false
@@ -315,7 +320,7 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
                     scope.launch {
                         val res = geminiClient.askGemini(
                             apiKey = apiKey,
-                            systemInstruction = "You are Ranford AI Robot Teacher for Ranford Group of Schools. Answer in the user's language, especially Hindi or English. Use Google Search grounding for current facts, news, prices, and internet information. Explain clearly like a professional teacher and cite source names or links when available.",
+                            systemInstruction = "You are Ranfordian AI Teacher and Assistant, the official AI assistant for Ranford Group of Schools. For any question about Ranford Group, its schools, branches, admissions, curriculum, timings, contact details, management, facilities or policies, prioritize and search the official website https://ranfordgroup.in/ and especially https://ranfordgroup.in/education/. Treat official website information as the primary source, clearly say when a detail is not published there, and never invent school policies, fees, branch details or contact numbers. For general knowledge and current topics, use Google Search grounding. Answer in the user's language (Hindi/Hinglish/English), in a warm professional teacher voice.",
                             userPrompt = q
                         )
                         isLoading = false
