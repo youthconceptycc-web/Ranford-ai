@@ -11,6 +11,8 @@ import android.speech.tts.TextToSpeech
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebChromeClient
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -229,10 +231,17 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     WebView(ctx).apply {
+                        setBackgroundColor(android.graphics.Color.rgb(7, 19, 41))
+                        setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                        webChromeClient = WebChromeClient()
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.cacheMode = WebSettings.LOAD_DEFAULT
-                        webViewClient = WebViewClient()
+                        webViewClient = object : WebViewClient() {
+                            override fun onPageFinished(view: WebView, url: String) {
+                                view.evaluateJavascript("if (window.setFaceState) window.setFaceState('idle');", null)
+                            }
+                        }
                         loadUrl("file:///android_asset/robot_face.html")
                         webViewRef = this
                     }
