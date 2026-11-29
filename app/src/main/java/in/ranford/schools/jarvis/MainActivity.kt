@@ -1,6 +1,7 @@
-package in.ranford.schools.jarvis
+package `in`.ranford.schools.jarvis
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -94,7 +95,7 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
     val voiceLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == ComponentActivity.RESULT_OK) {
+        if (result.resultCode == Activity.RESULT_OK) {
             val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             val spoken = matches?.firstOrNull().orEmpty()
             if (spoken.isNotBlank()) {
