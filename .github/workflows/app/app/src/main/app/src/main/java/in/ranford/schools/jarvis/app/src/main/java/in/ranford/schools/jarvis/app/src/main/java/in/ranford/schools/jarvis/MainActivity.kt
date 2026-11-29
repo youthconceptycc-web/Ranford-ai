@@ -1,0 +1,327 @@
+package in.ranford.schools.jarvis
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+class MainActivity : ComponentActivity() {
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale("hi", "IN") ?: Locale.US
+                ttsReady = true
+            }
+        }
+
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                JarvisScreen(
+                    onSpeak = { text ->
+                        if (ttsReady && text.isNotBlank()) {
+                            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_utt")
+                        }
+                    }
+                )
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun JarvisScreen(onSpeak: (String) -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ranford_jarvis_prefs", Context.MODE_PRIVATE) }
+    val scope = rememberCoroutineScope()
+
+    val geminiClient = remember { GeminiClient() }
+    val companionClient = remember { CompanionClient() }
+
+    var apiKey by remember { mutableStateOf(prefs.getString("gemini_api_key", "") ?: "") }
+    var companionUrl by remember { mutableStateOf(prefs.getString("companion_url", "") ?: "") }
+    var showSettings by remember { mutableStateOf(false) }
+
+    var promptText by remember { mutableStateOf("") }
+    var statusText by remember { mutableStateOf("JARVIS READY") }
+    var responseText by remember { mutableStateOf("Namaste! Kaise madad kar sakta hoon?") }
+    var isLoading by remember { mutableStateOf(false) }
+
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+
+    fun setFaceState(state: String) {
+        webViewRef?.post {
+            webViewRef?.evaluateJavascript("if (window.setFaceState) { window.setFaceState('$state'); }", null)
+        }
+    }
+
+    val voiceLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == ComponentActivity.RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val spoken = matches?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) {
+                promptText = spoken
+                isLoading = true
+                statusText = "THINKING..."
+                setFaceState("thinking")
+                scope.launch {
+                    val res = geminiClient.askGemini(
+                        apiKey = apiKey,
+                        systemInstruction = "You are Ranford Jarvis, a helpful smart assistant. Reply concisely and clearly.",
+                        userPrompt = spoken
+                    )
+                    isLoading = false
+                    res.onSuccess { reply ->
+                        responseText = reply
+                        statusText = "SPEAKING"
+                        setFaceState("speaking")
+                        onSpeak(reply)
+                    }.onFailure { err ->
+                        responseText = err.message ?: "Error occurred"
+                        statusText = "ERROR"
+                        setFaceState("idle")
+                    }
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF060B19))
+            .padding(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "RANFORD JARVIS",
+                color = Color(0xFFD4AF37),
+                fontWeight = FontWeight.Bold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = statusText,
+                    color = Color(0xFF38BDF8),
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                )
+                Button(onClick = { showSettings = !showSettings }) {
+                    Text(if (showSettings) "Close" else "Settings")
+                }
+            }
+        }
+
+        if (showSettings) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = apiKey,
+                        onValueChange = { apiKey = it },
+                        label = { Text("Gemini API Key") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = companionUrl,
+                        onValueChange = { companionUrl = it },
+                        label = { Text("Companion Server URL (Optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            prefs.edit()
+                                .putString("gemini_api_key", apiKey.trim())
+                                .putString("companion_url", companionUrl.trim())
+                                .apply()
+                            showSettings = false
+                            statusText = "SAVED"
+                        }
+                    ) {
+                        Text("Save Settings")
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.cacheMode = WebSettings.LOAD_DEFAULT
+                        webViewClient = WebViewClient()
+                        loadUrl("file:///android_asset/robot_face.html")
+                        webViewRef = this
+                    }
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Surface(
+            color = Color(0xFF0F172A),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
+            Text(
+                text = responseText,
+                color = Color.White,
+                modifier = Modifier
+                    .padding(12.dp)
+                    .verticalScroll(rememberScrollState())
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = promptText,
+            onValueChange = { promptText = it },
+            placeholder = { Text("Type command or question...") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                enabled = !isLoading,
+                onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                    }
+                    setFaceState("listening")
+                    statusText = "LISTENING..."
+                    voiceLauncher.launch(intent)
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Mic")
+            }
+
+            Button(
+                enabled = !isLoading,
+                onClick = {
+                    val q = promptText.trim()
+                    if (q.isEmpty()) return@Button
+
+                    if (q.startsWith("youtube ", ignoreCase = true)) {
+                        val query = Uri.encode(q.removePrefix("youtube ").trim())
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$query")))
+                        return@Button
+                    }
+
+                    isLoading = true
+                    statusText = "THINKING..."
+                    setFaceState("thinking")
+                    scope.launch {
+                        val res = geminiClient.askGemini(
+                            apiKey = apiKey,
+                            systemInstruction = "You are Ranford Jarvis, a helpful smart assistant. Reply concisely and clearly.",
+                            userPrompt = q
+                        )
+                        isLoading = false
+                        res.onSuccess { reply ->
+                            responseText = reply
+                            statusText = "SPEAKING"
+                            setFaceState("speaking")
+                            onSpeak(reply)
+                        }.onFailure { err ->
+                            responseText = err.message ?: "Error occurred"
+                            statusText = "ERROR"
+                            setFaceState("idle")
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(if (isLoading) "..." else "Ask")
+            }
+
+            if (companionUrl.isNotBlank()) {
+                Button(
+                    enabled = !isLoading,
+                    onClick = {
+                        val q = promptText.trim().ifEmpty { "ping" }
+                        isLoading = true
+                        statusText = "COMPANION..."
+                        scope.launch {
+                            val res = companionClient.sendCommand(companionUrl, "command", q)
+                            isLoading = false
+                            res.onSuccess { out ->
+                                responseText = out
+                                statusText = "DONE"
+                            }.onFailure { err ->
+                                responseText = err.message ?: "Companion error"
+                                statusText = "ERROR"
+                            }
+                        }
+                    }
+                ) {
+                    Text("Sync")
+                }
+            }
+        }
+    }
+}
