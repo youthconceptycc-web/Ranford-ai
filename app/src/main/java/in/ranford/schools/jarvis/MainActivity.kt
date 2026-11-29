@@ -195,7 +195,7 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(220.dp)
+                .height(270.dp)
         ) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
