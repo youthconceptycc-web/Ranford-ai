@@ -166,11 +166,22 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "RANFORDIAN AI",
-                color = Color(0xFFD4AF37),
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Surface(
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    color = Color(0xFF123A68),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD4AF37)),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("R", color = Color(0xFFFFD66B), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+                Column {
+                    Text("RANFORDIAN AI", color = Color(0xFFD4AF37), fontWeight = FontWeight.Bold)
+                    Text("AI ROBOT TEACHER & ASSISTANT", color = Color(0xFF8CCFFF), style = MaterialTheme.typography.labelSmall)
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = statusText,
