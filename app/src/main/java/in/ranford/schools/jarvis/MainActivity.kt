@@ -40,7 +40,9 @@ class MainActivity : ComponentActivity() {
 
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale("hi", "IN") ?: Locale.US
+                tts?.language = Locale("hi", "IN")
+                tts?.setPitch(0.82f)
+                tts?.setSpeechRate(0.92f)
                 ttsReady = true
             }
         }
@@ -80,7 +82,7 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
     var showSettings by remember { mutableStateOf(false) }
 
     var promptText by remember { mutableStateOf("") }
-    var statusText by remember { mutableStateOf("JARVIS READY") }
+    var statusText by remember { mutableStateOf("AI TEACHER ONLINE") }
     var responseText by remember { mutableStateOf("Yes, I am Ranfordian AI Teacher and Assistant. Main aapki kis prakar madad kar sakta hoon?") }
     var isLoading by remember { mutableStateOf(false) }
 
@@ -163,7 +165,7 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "RANFORD JARVIS",
+                text = "RANFORDIAN AI",
                 color = Color(0xFFD4AF37),
                 fontWeight = FontWeight.Bold
             )
@@ -284,7 +286,7 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Mic")
+                Text("Speak")
             }
 
             Button(
@@ -338,7 +340,7 @@ fun JarvisScreen(onSpeak: (String) -> Unit) {
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text(if (isLoading) "..." else "Ask")
+                Text(if (isLoading) "Thinking…" else "Ask AI")
             }
 
             if (companionUrl.isNotBlank()) {
